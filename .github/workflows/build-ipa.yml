@@ -1,4 +1,3 @@
-
 name: Build IPA
 
 on:
@@ -15,18 +14,36 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
+      - name: Prepare sources
+        run: |
+          for z in *.zip; do
+            if [ -f "$z" ]; then unzip -o "$z"; fi
+          done
+          DIR=CaBanBua_iOS
+          SET=$DIR/Assets.xcassets/AppIcon.appiconset
+          mkdir -p $SET
+          if [ ! -f $DIR/CaBanBuaApp.swift ]; then
+            SWIFT=$(find . -name 'CaBanBuaApp*.swift' ! -path './__MACOSX/*' | head -1)
+            if [ -z "$SWIFT" ]; then echo "Thieu file swift"; find . ! -path './.git*'; exit 1; fi
+            cp "$SWIFT" $DIR/CaBanBuaApp.swift
+          fi
+          if [ ! -f $SET/AppIcon.png ]; then
+            ICON=$(find . -name 'AppIcon*.png' ! -path './__MACOSX/*' | head -1)
+            if [ -z "$ICON" ]; then echo "Thieu AppIcon.png"; exit 1; fi
+            cp "$ICON" $SET/AppIcon.png
+          fi
+          sips -z 1024 1024 $SET/AppIcon.png
+          echo '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > $SET/Contents.json
+
       - name: Generate Xcode project
         run: |
           cat > project.yml <<'EOF'
           name: CaBanBua
-          options:
-            bundleIdPrefix: com.qphungios
-            deploymentTarget:
-              iOS: "15.0"
           targets:
             CaBanBua:
               type: application
               platform: iOS
+              deploymentTarget: "15.0"
               sources:
                 - path: CaBanBua_iOS
                   excludes:
@@ -35,7 +52,6 @@ jobs:
               settings:
                 base:
                   PRODUCT_BUNDLE_IDENTIFIER: com.qphungios.cabanbua
-                  PRODUCT_NAME: CaBanBua
                   MARKETING_VERSION: "1.0"
                   CURRENT_PROJECT_VERSION: "1"
                   ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -48,23 +64,10 @@ jobs:
 
       - name: Build without signing
         run: |
-          xcodebuild -project CaBanBua.xcodeproj \
-            -scheme CaBanBua \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+          xcodebuild -project CaBanBua.xcodeproj -scheme CaBanBua \
+            -configuration Release -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
 
       - name: Package IPA
         run: |
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/CaBanBua.app Payload/
-          zip -r CaBanBua.ipa Payload
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: CaBanBua-unsigned-ipa
-          path: CaBanBua.ipa
+          mkdir -p
