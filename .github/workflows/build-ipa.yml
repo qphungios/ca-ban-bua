@@ -1,43 +1,69 @@
-name: Build Ca Ban Bua IPA
+name: Build IPA
 
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 
 jobs:
   build:
-    runs-on: macos-15
-
+    runs-on: macos-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Install XcodeGen
         run: brew install xcodegen
 
       - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Build IPA
         run: |
-          xcodebuild \
-            -project CaBanBua.xcodeproj \
+          cat > project.yml <<'EOF'
+          name: CaBanBua
+          options:
+            bundleIdPrefix: com.qphungios
+            deploymentTarget:
+              iOS: "15.0"
+          targets:
+            CaBanBua:
+              type: application
+              platform: iOS
+              sources:
+                - path: CaBanBua_iOS
+                  excludes:
+                    - README.md
+                    - Info-Settings.json
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: com.qphungios.cabanbua
+                  PRODUCT_NAME: CaBanBua
+                  MARKETING_VERSION: "1.0"
+                  CURRENT_PROJECT_VERSION: "1"
+                  ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+                  GENERATE_INFOPLIST_FILE: YES
+                  INFOPLIST_KEY_CFBundleDisplayName: "Cá Bẩn Bựa"
+                  INFOPLIST_KEY_UILaunchScreen_Generation: YES
+                  INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+          EOF
+          xcodegen generate
+
+      - name: Build without signing
+        run: |
+          xcodebuild -project CaBanBua.xcodeproj \
             -scheme CaBanBua \
             -configuration Release \
             -sdk iphoneos \
-            -archivePath build/CaBanBua.xcarchive \
+            -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO \
-            archive
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
 
-      - name: Export unsigned app
+      - name: Package IPA
         run: |
-          mkdir -p build/Payload
-          cp -R build/CaBanBua.xcarchive/Products/Applications/CaBanBua.app \
-            build/Payload/
-          cd build
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/CaBanBua.app Payload/
           zip -r CaBanBua.ipa Payload
 
-      - name: Upload IPA
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: CaBanBua-IPA
-          path: build/CaBanBua.ipa
+          name: CaBanBua-unsigned-ipa
+          path: CaBanBua.ipa
