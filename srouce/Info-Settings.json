@@ -1,0 +1,15 @@
+{
+  "CFBundleDisplayName": "Cá Bẩn Bựa",
+  "CFBundleIdentifier": "com.qphungios.cabanbua",
+  "CFBundleVersion": "1",
+  "CFBundleShortVersionString": "1.0",
+  "UILaunchScreen": {},
+  "UISupportedInterfaceOrientations": [
+    "UIInterfaceOrientationPortrait",
+    "UIInterfaceOrientationLandscapeLeft",
+    "UIInterfaceOrientationLandscapeRight"
+  ],
+  "NSAppTransportSecurity": {
+    "NSAllowsArbitraryLoads": false
+  }
+}
