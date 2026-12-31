@@ -8,32 +8,15 @@ on:
 jobs:
   build:
     runs-on: macos-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Prepare sources
-        run: |
-          for z in *.zip; do
-            if [ -f "$z" ]; then unzip -o "$z"; fi
-          done
-          DIR=CaBanBua_iOS
-          SET=$DIR/Assets.xcassets/AppIcon.appiconset
-          mkdir -p $SET
-          if [ ! -f $DIR/CaBanBuaApp.swift ]; then
-            SWIFT=$(find . -name 'CaBanBuaApp*.swift' ! -path './__MACOSX/*' | head -1)
-            if [ -z "$SWIFT" ]; then echo "Thieu file swift"; find . ! -path './.git*'; exit 1; fi
-            cp "$SWIFT" $DIR/CaBanBuaApp.swift
-          fi
-          if [ ! -f $SET/AppIcon.png ]; then
-            ICON=$(find . -name 'AppIcon*.png' ! -path './__MACOSX/*' | head -1)
-            if [ -z "$ICON" ]; then echo "Thieu AppIcon.png"; exit 1; fi
-            cp "$ICON" $SET/AppIcon.png
-          fi
-          sips -z 1024 1024 $SET/AppIcon.png
-          echo '{"images":[{"filename":"AppIcon.png","idiom":"universal","platform":"ios","size":"1024x1024"}],"info":{"author":"xcode","version":1}}' > $SET/Contents.json
+      - name: Unzip source
+        run: unzip -o CaBanBua_iOS_Source_1.zip
 
       - name: Generate Xcode project
         run: |
@@ -70,4 +53,11 @@ jobs:
 
       - name: Package IPA
         run: |
-          mkdir -p
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/CaBanBua.app Payload/
+          zip -r CaBanBua.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CaBanBua-unsigned-ipa
+          path: CaBanBua.ipa
